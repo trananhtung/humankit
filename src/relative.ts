@@ -38,8 +38,10 @@ export function relativeTime(date: number | Date, options: RelativeTimeOptions =
 
   let delta = (toMillis(date) - now) / 1000; // seconds, signed
   for (const division of DIVISIONS) {
-    if (Math.abs(delta) < division.amount) {
-      return formatter.format(Math.round(delta), division.unit);
+    // Also compare the rounded value, so 59.6 seconds becomes "1 minute", not "60 seconds".
+    const rounded = Math.round(delta);
+    if (Math.abs(delta) < division.amount && Math.abs(rounded) < division.amount) {
+      return formatter.format(rounded, division.unit);
     }
     delta /= division.amount;
   }
