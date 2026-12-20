@@ -57,3 +57,24 @@ describe("parseBytes", () => {
     expect(parseBytes(bytes(1024, { binary: true }))).toBe(1024);
   });
 });
+
+// Regression (#5): the unit was chosen before rounding, giving "1000 KB".
+describe("bytes at unit boundaries", () => {
+  it("steps up to the next unit when rounding reaches it", () => {
+    expect(bytes(999_999)).toBe("1 MB");
+    expect(bytes(999_999_999)).toBe("1 GB");
+    expect(bytes(-999_999)).toBe("-1 MB");
+    expect(bytes(1_048_575, { binary: true })).toBe("1 MiB");
+    expect(bytes(999_999, { decimals: 0 })).toBe("1 MB");
+  });
+
+  it("keeps the smaller unit just below the rounding point", () => {
+    expect(bytes(999_949)).toBe("999.95 KB");
+    expect(bytes(999_499, { decimals: 0 })).toBe("999 KB");
+    expect(bytes(1023, { binary: true })).toBe("1023 B");
+  });
+
+  it("has no unit above EB to step up to", () => {
+    expect(bytes(999_999_999_999_999_999_999)).toBe("1000 EB");
+  });
+});

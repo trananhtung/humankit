@@ -36,7 +36,12 @@ export function bytes(value: number, options: BytesOptions = {}): string {
 
   let exponent = Math.floor(Math.log(abs) / Math.log(base));
   exponent = Math.min(exponent, units.length - 1);
-  const scaled = abs / base ** exponent;
+  let scaled = abs / base ** exponent;
+  // Rounding can reach the next unit (999_999 B is "1000 KB" at two decimals): step up.
+  if (exponent > 0 && exponent < units.length - 1 && Number(scaled.toFixed(decimals)) >= base) {
+    exponent += 1;
+    scaled = abs / base ** exponent;
+  }
   const formatted = exponent === 0 ? String(scaled) : trimZeros(scaled.toFixed(decimals));
   return `${sign}${formatted}${sep}${units[exponent]}`;
 }

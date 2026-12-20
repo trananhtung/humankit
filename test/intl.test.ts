@@ -28,6 +28,33 @@ describe("relativeTime", () => {
   });
 });
 
+// Regression (#5): the unit was chosen before rounding, giving "60 seconds ago".
+describe("relativeTime at unit boundaries", () => {
+  const now = Date.UTC(2026, 0, 10, 12, 0, 0);
+  const S = 1e3, M = 6e4, H = 36e5, D = 864e5;
+  const en = { now, locale: "en" };
+
+  it("steps up to the next unit when rounding reaches it", () => {
+    expect(relativeTime(now - 59.6 * S, en)).toBe("1 minute ago");
+    expect(relativeTime(now + 59.6 * M, en)).toBe("in 1 hour");
+    expect(relativeTime(now - 23.6 * H, en)).toBe("yesterday");
+    expect(relativeTime(now - 6.6 * D, en)).toBe("last week");
+    expect(relativeTime(now - 364.9 * D, en)).toBe("last year");
+    expect(relativeTime(now + 59.6 * S, { ...en, numeric: "always" })).toBe("in 1 minute");
+  });
+
+  it("keeps the smaller unit just below the rounding point", () => {
+    expect(relativeTime(now - 59.4 * S, en)).toBe("59 seconds ago");
+    expect(relativeTime(now - 23.4 * H, en)).toBe("23 hours ago");
+    expect(relativeTime(now - 6.4 * D, en)).toBe("6 days ago");
+  });
+
+  it("still switches from weeks to months at 4.35 weeks", () => {
+    expect(relativeTime(now - 30 * D, en)).toBe("4 weeks ago");
+    expect(relativeTime(now - 30.5 * D, en)).toBe("last month");
+  });
+});
+
 describe("compactNumber", () => {
   it("formats with compact notation", () => {
     expect(compactNumber(1234, { locale: "en" })).toBe("1.2K");
